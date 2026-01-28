@@ -1,62 +1,241 @@
+
 # Soft Rust: Python-like Ergonomics in Rust
 
-This is a proof-of-concept macro-based abstraction that makes Rust easier to write by hiding common complexity:
+> **Soft Rust** is a macro-based abstraction that brings Python-like ergonomics to Rust, hiding common complexity and boilerplate. It provides a high-level DSL for type inference, type promotion, array handling, closure capture, and more.
 
-## The Abstraction
+---
 
-### 1. **Literal Type Inference** (No more type annotations for obvious cases)
+## Table of Contents
 
-**High-level DSL (with `#[soft_rust]`):**
+- [Features](#features)
+- [Usage](#usage)
+- [Examples](#examples)
+- [How It Works](#how-it-works)
+- [Limitations & Future Improvements](#limitations--future-improvements)
+
+---
+
+## Features
+
+### 1. Literal Type Inference
+Write variables without type annotations:
 ```rust
 x = 1;
 y = 2.5;
 s = "hello";
 ```
-
-**What the macro generates:**
+Expands to:
 ```rust
 let x: i64 = 1;
 let y: f64 = 2.5;
 let s: String = "hello".to_string();
 ```
 
-**Why it's better:** You write less boilerplate; the macro infers types from literals.
-
----
-
-### 2. **Automatic Type Promotion** (No more manual casts)
-
-**High-level DSL:**
+### 2. Automatic Type Promotion
+Mixed-type arithmetic is promoted to the wider type:
 ```rust
 x = 1;
 y = 2.5;
-z = x + y;  // i64 + f64 — what do we do?
+z = x + y; // z: f64
 ```
-
-**What the macro generates:**
+Expands to:
 ```rust
-let x: i64 = 1;
-let y: f64 = 2.5;
-let z: f64 = (x as f64) + y;  // auto-cast i64 to f64
+let z: f64 = (x as f64) + y;
 ```
 
-**Why it's better:** No need to manually cast or decide types; the macro promotes to the "wider" type (f64 > String > i64).
-
----
-
-### 3. **Homogeneous Array Inference** (No more `vec!` boilerplate)
-
-**High-level DSL:**
+### 3. Homogeneous Array Inference
+Array literals become Vecs:
 ```rust
 items = [1, 2, 3];
 ```
-
-**What the macro generates:**
+Expands to:
 ```rust
 let items: Vec<i64> = vec![1, 2, 3];
 ```
 
-**Why it's better:** Array literals are directly converted to `Vec<T>` with inferred element type.
+### 4. Heterogeneous Arrays with Dynamic Fallback
+Mixed-type arrays become Vec<SoftValue>:
+```rust
+mixed = [1, "two", 3.0];
+```
+Expands to:
+```rust
+let mixed: Vec<SoftValue> = vec![SoftValue::from(1i64), SoftValue::from("two"), SoftValue::from(3.0)];
+```
+
+### 5. Automatic Rc Wrapping for Closures
+Closures that capture variables automatically use Rc:
+```rust
+items = [1, 2, 3];
+let c = || { println!("{:?}", items); };
+c();
+```
+Expands to:
+```rust
+let items: std::rc::Rc<Vec<i64>> = std::rc::Rc::new(vec![1, 2, 3]);
+let c = || { println!("{:?}", *items); };
+c();
+```
+
+### 6. Automatic RefCell Wrapping for Mutations
+Mutated variables inside closures use Rc<RefCell<T>>:
+```rust
+counter = 0;
+let increment = || { counter = counter + 1; };
+increment();
+```
+Expands to:
+```rust
+let counter: std::rc::Rc<std::cell::RefCell<i64>> = std::rc::Rc::new(std::cell::RefCell::new(0));
+let increment = || {
+    let mut c = counter.as_ref().borrow_mut();
+    *c = *c + 1;
+};
+increment();
+```
+
+---
+
+## Usage
+
+Add to your `Cargo.toml`:
+```toml
+[dependencies]
+soft_rust_macro = "0.1"
+soft_rust_runtime = "0.1"
+soft_macro_input = "0.1"
+```
+
+Import and use the macro:
+```rust
+use soft_rust_macro::soft_rust;
+
+#[soft_rust]
+fn my_function() {
+    x = 1;
+    y = 2.5;
+    z = x + y;
+    items = [1, 2, 3];
+    println!("z = {}", z);
+}
+```
+
+Or use the `soft!` macro directly:
+```rust
+use soft_macro_input::soft;
+
+soft! {
+    x = 1;
+    y = 2.5;
+    items = [1, 2, 3];
+}
+println!("x = {}, y = {}", x, y);
+```
+
+---
+
+## Examples
+
+### Literal Type Inference
+```rust
+soft! {
+    x = 1;
+    y = 2.5;
+    s = "hello";
+}
+println!("x: {}, y: {}, s: {}", x, y, s);
+```
+
+### Automatic Type Promotion
+```rust
+soft! {
+    x = 1;
+    y = 2.5;
+    z = x + y;
+}
+println!("z: {}", z); // z: f64
+```
+
+### Homogeneous Arrays
+```rust
+soft! {
+    items = [1, 2, 3];
+    floats = [1.0, 2.5, 3.14];
+}
+println!("items: {:?}, floats: {:?}", items, floats);
+```
+
+### Heterogeneous Arrays
+```rust
+soft! {
+    mixed = [1, "two", 3.0];
+}
+println!("mixed: {:?}", mixed);
+```
+
+### Closure Capture
+```rust
+soft! {
+    items = [1, 2, 3];
+    let c = || { println!("inside closure: items={:?}", items); };
+    c();
+}
+```
+
+### Mutation in Closures
+```rust
+soft! {
+    counter = 0;
+    let increment = || { counter = counter + 1; };
+    increment();
+    increment();
+    println!("Final counter: {}", counter);
+}
+```
+
+### Comprehensive Example
+```rust
+soft! {
+    numbers = [1, 2, 3, 4, 5];
+    sum = 0;
+    let accumulate = || {
+        for n in numbers { sum = sum + n; }
+    };
+    accumulate();
+    result = sum / 5;
+}
+println!("Average: {}", result);
+```
+
+---
+
+## How It Works
+
+- **Multi-pass compilation:**
+    - Detects closure escapes and mutations
+    - Rewrites statements for type inference, promotion, and wrapping
+- **Type inference hierarchy:**
+    - `f64 > String > i64` (promotion priority)
+    - Homogeneous arrays → `Vec<T>`
+    - Heterogeneous arrays → `Vec<SoftValue>`
+- **Runtime fallback:**
+    - `SoftValue` enum provides dynamic typing when inference fails
+
+---
+
+## Limitations & Future Improvements
+
+1. Macro requires valid Rust syntax as input (not a standalone DSL parser)
+2. Type inference is limited for complex generics and function signatures
+3. Closure rewrites are basic (nested closures, complex mutations are not fully supported)
+4. No error recovery for failed inference (falls back to SoftValue)
+5. Wrapping in Rc/RefCell has a small runtime cost
+
+---
+
+## License
+
+MIT License. See [LICENSE](LICENSE).
 
 ---
 
