@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = [
+    "soft_rust_runtime",
+    "soft_rust_macro",
+    "soft_macro_input",
+    "soft_rust_demo",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Soft-Rust Contributors"]
+license = "MIT"
+repository = "https://github.com/looney-dev/soft-rust"
+homepage = "https://github.com/looney-dev/soft-rust"

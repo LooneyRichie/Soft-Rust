@@ -1,0 +1,20 @@
+[package]
+name = "soft_rust_macro"
+version = "0.1.0"
+edition = "2021"
+authors = ["Soft-Rust Contributors"]
+description = "Procedural macro engine for soft_rust - Python-like ergonomics in Rust"
+repository = "https://github.com/looney-dev/soft-rust"
+homepage = "https://github.com/looney-dev/soft-rust"
+license = "MIT"
+keywords = ["macro", "dsl", "type-inference", "ergonomics"]
+categories = ["development-tools::procedural-macro-helpers"]
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "2.0", features = ["full", "visit", "fold"] }
+quote = "1.0"
+proc-macro2 = "1.0"
+soft_rust_runtime = { path = "../soft_rust_runtime" }

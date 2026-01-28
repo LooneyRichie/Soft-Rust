@@ -1,0 +1,15 @@
+[package]
+name = "soft_rust_demo"
+version = "0.1.0"
+edition = "2021"
+publish = false
+authors = ["Soft-Rust Contributors"]
+description = "Demonstration and testing examples for soft_rust macros"
+repository = "https://github.com/looney-dev/soft-rust"
+homepage = "https://github.com/looney-dev/soft-rust"
+license = "MIT"
+
+[dependencies]
+soft_rust_macro = { path = "../soft_rust_macro" }
+soft_rust_runtime = { path = "../soft_rust_runtime" }
+soft_macro_input = { path = "../soft_macro_input" }

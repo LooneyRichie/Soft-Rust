@@ -1,0 +1,13 @@
+[package]
+name = "soft_rust_runtime"
+version = "0.1.0"
+edition = "2021"
+authors = ["Soft-Rust Contributors"]
+description = "Runtime support library for soft_rust macros"
+repository = "https://github.com/looney-dev/soft-rust"
+homepage = "https://github.com/looney-dev/soft-rust"
+license = "MIT"
+keywords = ["macro", "runtime", "dsl"]
+categories = ["development-tools::procedural-macro-helpers"]
+
+[dependencies]
